@@ -86,7 +86,7 @@ h2 {
   padding: 32px 16px 48px;
 }
 
-/* Form sayfası için daha dar içerik */
+/* Form ve liste sayfaları için daha dar içerik */
 .icerik-dar {
   max-width: 720px;
 }
@@ -154,14 +154,16 @@ h1 {
   margin-bottom: 24px;
 }
 
-/* Açılır listenin etiketi */
+/* Açılır listenin ve metin kutusunun etiketi */
 .form-etiket {
   display: block;
   margin-bottom: 8px;
   font-weight: 600;
 }
 
-select {
+/* Açılır liste ve metin kutusu aynı görünür */
+select,
+input[type="text"] {
   width: 100%;
   min-height: var(--dokunma);
   padding: 8px 12px;
@@ -170,6 +172,20 @@ select {
   background: #ffffff;
   border: 1px solid var(--renk-kenar);
   border-radius: var(--yuvarlak);
+}
+
+/* Bir alanın altındaki küçük yardım yazısı */
+.form-ipucu {
+  margin: 8px 0 0;
+  font-size: 0.875rem;
+  color: var(--renk-gri);
+}
+
+/* Metin kutusundaki örnek yazı (placeholder): tarayıcının açık grisi
+   okunması zor olabiliyor, ikincil metin rengini kullan */
+input[type="text"]::placeholder {
+  color: var(--renk-gri);
+  opacity: 1; /* Firefox placeholder'ı varsayılan olarak soluk gösterir */
 }
 
 /* fieldset'in varsayılan çerçevesini kaldır */
@@ -189,6 +205,14 @@ legend {
   color: var(--renk-baslik);
 }
 
+/* Bir grubun başlığının (legend) hemen altındaki kısa not,
+   ör. "Bu bölüm için gereken becerileri aşağıdan seçin." */
+.grup-ipucu {
+  margin: -4px 0 12px; /* legend'e yaklaşsın, kutulardan ayrılsın */
+  font-size: 0.875rem;
+  color: var(--renk-gri);
+}
+
 /* Onay kutuları: telefonda tek sütun */
 .beceri-listesi {
   display: grid;
@@ -196,7 +220,14 @@ legend {
   gap: 8px;
 }
 
-/* Her onay kutusu + yazısı, tıklanabilir bir kutu */
+/* Radyo butonlar (ilan türü, deneyim düzeyi): telefonda tek sütun */
+.radyo-grubu {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+/* Her onay kutusu / radyo + yazısı, tıklanabilir bir kutu */
 .secenek {
   display: flex;
   align-items: center;
@@ -270,6 +301,14 @@ legend {
 
 /* "- Staj" kısmı başlıktan daha sakin */
 .kart-tur {
+  font-weight: 400;
+  color: var(--renk-gri);
+}
+
+/* Başlıktaki çalışma saatleri ve deneyim düzeyi: türden de küçük ve gri.
+   Satıra sığmazsa kendiliğinden alt satıra geçer (360px'de de okunur). */
+.kart-detay {
+  font-size: 0.875rem;
   font-weight: 400;
   color: var(--renk-gri);
 }
@@ -392,6 +431,11 @@ legend {
   /* Onay kutuları iki sütun */
   .beceri-listesi {
     grid-template-columns: repeat(2, 1fr);
+  }
+
+  /* Radyolar yan yana üç sütun */
+  .radyo-grubu {
+    grid-template-columns: repeat(3, 1fr);
   }
 
   /* Gönder butonu artık tam genişlik değil */

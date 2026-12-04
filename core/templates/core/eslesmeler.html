@@ -17,13 +17,23 @@
               <span class="etiket-ornek etiket-kucuk" lang="en">Sample data</span>
             {% endif %}
 
-            {# Üst satır: solda firma + ilan türü, sağda skor #}
+            {# Üst satır: solda firma + ilan türü (+ saat, deneyim), sağda skor #}
             <div class="kart-ust">
               <h2 class="kart-baslik">
                 {{ sonuc.listing.firm.name }}
                 <span class="kart-tur">-
                   {% if sonuc.listing.type == "internship" %}Staj{% elif sonuc.listing.type == "entry_level_job" %}İş{% elif sonuc.listing.type == "visit" %}Firma ziyareti{% endif %}
                 </span>
+                {# Küçük ve gri: çalışma saatleri ve deneyim düzeyi. Boş olan gösterilmez. #}
+                {# "·" ayırıcıları ekran okuyucu okumasın diye aria-hidden. #}
+                {% if sonuc.listing.working_hours or sonuc.listing.experience_level %}
+                  <span class="kart-detay">
+                    {% if sonuc.listing.working_hours %}<span aria-hidden="true">·</span> {{ sonuc.listing.working_hours }}{% endif %}
+                    {% if sonuc.listing.experience_level %}<span aria-hidden="true">·</span>
+                      {% if sonuc.listing.experience_level == "none" %}Deneyim gerekmez{% elif sonuc.listing.experience_level == "internship_or_workshop" %}Staj veya okul atölyesi deneyimi yeterli{% elif sonuc.listing.experience_level == "six_months" %}En az 6 ay iş deneyimi{% endif %}
+                    {% endif %}
+                  </span>
+                {% endif %}
               </h2>
               <p class="kart-skor">
                 Skor {{ sonuc.score|floatformat:2 }}

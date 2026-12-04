@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}Yeni ilan - SkillBridge Kayseri{% endblock %}
+{% block icerik_sinifi %}icerik icerik-dar{% endblock %}
+
+{% block content %}
+  <h1>Yeni ilan</h1>
+
+  {# POST: ilan veritabanına yazılacak, bu yüzden GET değil. #}
+  {# action aynı sayfa: view GET'te formu gösterir, POST'ta kaydeder. #}
+  <form action="{% url 'firma' %}" method="post">
+    {# Django, POST formlarında bu gizli anahtarı ister (CSRF koruması) #}
+    {% csrf_token %}
+
+    {# 1. Firma adı → name="firm_name" (Firm.name, en fazla 160 karakter) #}
+    <div class="form-alani">
+      <label for="firma-adi" class="form-etiket">Firma adı</label>
+      <input type="text" id="firma-adi" name="firm_name" maxlength="160" required autocomplete="off" aria-describedby="firma-adi-ipucu">
+      <p id="firma-adi-ipucu" class="form-ipucu">Adınızın görünmesini istemiyorsanız "Firma A" gibi bir etiket yazabilirsiniz.</p>
+    </div>
+
+    {# 2. Alan / bölüm → name="field_of_study" #}
+    {# Değerler profil.html'deki "Alanın" listesiyle ve FieldOfStudy önerisiyle aynı. #}
+    {# İlk seçeneğin değeri boş + required: firma bölüm seçmeden formu gönderemez. #}
+    <div class="form-alani">
+      <label for="alan" class="form-etiket">Alan / bölüm</label>
+      <select id="alan" name="field_of_study" required>
+        <option value="">Bölüm seçin</option>
+        <option value="machining">Talaşlı imalat</option>
+        <option value="welding">Kaynak</option>
+        <option value="automation">Endüstriyel otomasyon</option>
+        <option value="electrical">Elektrik</option>
+        <option value="other">Diğer</option>
+      </select>
+    </div>
+
+    {# 3. İlan türü → name="type" (Listing.Type değerleri) #}
+    <fieldset>
+      <legend>İlan türü</legend>
+      <div class="radyo-grubu">
+        <label class="secenek" for="tur-staj">
+          <input type="radio" id="tur-staj" name="type" value="internship" checked>
+          Staj
+        </label>
+        <label class="secenek" for="tur-is">
+          <input type="radio" id="tur-is" name="type" value="entry_level_job">
+          İş
+        </label>
+        <label class="secenek" for="tur-ziyaret">
+          <input type="radio" id="tur-ziyaret" name="type" value="visit">
+          Firma ziyareti
+        </label>
+      </div>
+    </fieldset>
+
+    {# 4. Çalışma saatleri → name="working_hours" (kısa serbest metin, boş bırakılabilir) #}
+    <div class="form-alani">
+      <label for="calisma-saatleri" class="form-etiket">Çalışma saatleri</label>
+      <input type="text" id="calisma-saatleri" name="working_hours" maxlength="60" autocomplete="off" placeholder="Hafta içi 08:00–17:00">
+    </div>
+
+    {# 5. Beklenen deneyim düzeyi → name="experience_level" (Listing.ExperienceLevel önerisi) #}
+    <fieldset>
+      <legend>Beklenen deneyim düzeyi</legend>
+      <div class="radyo-grubu">
+        <label class="secenek" for="deneyim-yok">
+          <input type="radio" id="deneyim-yok" name="experience_level" value="none" checked>
+          Deneyim gerekmez
+        </label>
+        <label class="secenek" for="deneyim-atolye">
+          <input type="radio" id="deneyim-atolye" name="experience_level" value="internship_or_workshop">
+          Staj veya okul atölyesi deneyimi yeterli
+        </label>
+        <label class="secenek" for="deneyim-6-ay">
+          <input type="radio" id="deneyim-6-ay" name="experience_level" value="six_months">
+          En az 6 ay iş deneyimi
+        </label>
+      </div>
+    </fieldset>
+
+    {# 6. Gerekli beceriler → name="skills", değer Skill.id, birden çok kez gelebilir #}
+    {# Bölüme göre filtreleme şimdilik yok; arka uç sonra ekleyecek. #}
+    <fieldset aria-describedby="beceri-ipucu">
+      <legend>Gerekli beceriler</legend>
+      <p id="beceri-ipucu" class="grup-ipucu">Bu bölüm için gereken becerileri aşağıdan seçin.</p>
+      <div class="beceri-listesi">
+        {% for beceri in beceriler %}
+          <label class="secenek" for="gerekli-{{ beceri.id }}">
+            <input type="checkbox" id="gerekli-{{ beceri.id }}" name="skills" value="{{ beceri.id }}">
+            {{ beceri.name_tr }}
+          </label>
+        {% empty %}
+          <p class="not">Beceri listesi henüz yüklenmedi.</p>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <button type="submit" class="buton buton-gonder">İlanı kaydet</button>
+
+    <p class="not">Beceriler serbest yazıyla değil, öğrencilerle aynı listeden seçiliyor.</p>
+  </form>
+{% endblock %}
