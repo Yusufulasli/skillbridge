@@ -20,15 +20,22 @@ SKILLS = [
     ("Kalite kontrol", "Quality control", "other"),
 ]
 
+# (firm, title, type, skills, details). Details = the week 4 fields (same examples as the test prototype).
 LISTINGS = [
     ("Örnek Firma A", "Örnek staj ilanı A", "internship",
      ["Reading technical drawings", "Measuring with caliper / micrometer",
-      "Workplace safety certificate", "CNC machine setup"]),
+      "Workplace safety certificate", "CNC machine setup"],
+     {"field_of_study": "machining", "working_hours": "Hafta içi 08:00–17:00",
+      "experience_level": "internship_or_workshop"}),
     ("Örnek Firma B", "Örnek iş ilanı B", "entry_level_job",
      ["Reading technical drawings", "Measuring with caliper / micrometer",
-      "Reading G-code", "TIG welding"]),
+      "Reading G-code", "TIG welding"],
+     {"field_of_study": "welding", "working_hours": "Hafta içi 08:00–18:00",
+      "experience_level": "six_months"}),
     ("Örnek Firma C", "Örnek firma ziyareti C", "visit",
-     ["Reading technical drawings", "Quality control", "Measuring with caliper / micrometer"]),
+     ["Reading technical drawings", "Quality control", "Measuring with caliper / micrometer"],
+     {"field_of_study": "machining", "working_hours": "Tek gün, 10:00–12:00",
+      "experience_level": "none"}),
 ]
 
 SCHOOL_NAME = "Örnek Meslek Lisesi"
@@ -62,11 +69,13 @@ class Command(BaseCommand):
             skills[en], _ = Skill.objects.get_or_create(
                 name_en=en, data_source=S, defaults={"name_tr": tr, "category": cat})
 
-        for firm_name, title, type_, skill_names in LISTINGS:
+        for firm_name, title, type_, skill_names, details in LISTINGS:
             firm, _ = Firm.objects.get_or_create(
                 name=firm_name, data_source=S, defaults={"publish_consent": True})
-            listing, _ = Listing.objects.get_or_create(
-                firm=firm, title=title, data_source=S, defaults={"type": type_})
+            # update_or_create: a second run finds the same listing (no duplicate) and also fills the
+            # week 4 fields on sample listings that were created before those fields existed.
+            listing, _ = Listing.objects.update_or_create(
+                firm=firm, title=title, data_source=S, defaults={"type": type_, **details})
             for name in skill_names:
                 ListingSkill.objects.get_or_create(listing=listing, skill=skills[name])
 

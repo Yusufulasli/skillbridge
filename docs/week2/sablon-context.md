@@ -1,24 +1,29 @@
 # Şablonların view'dan beklediği değişkenler (front end ↔ back end anlaşması)
 
-Şablonlar: `core/templates/base.html`, `core/templates/core/{index,profil,eslesmeler,firma}.html`
+Şablonlar: `core/templates/base.html`, `core/templates/core/{index,profil,eslesmeler,firma,ogretmen,tesekkurler}.html`
 
 > **Week 4 güncellemesi (firma geri bildirimi):** İlan formu eklendi (`firma.html`), ilana *alan / bölüm*, *çalışma saatleri* ve
 > *beklenen deneyim düzeyi* geldi, profil ve ilan formuna **Elektrik** alanı eklendi. Yeni/değişen yerler **(yeni)** ile işaretli.
 > Modelde yapılması gerekenler en alttaki **7. bölümde**.
+>
+> **Week 4 arka uç (Yusuf):** 7. bölümdeki öneri uygulandı (migration `0003`). `firma` ve `firma_tesekkur` URL'leri,
+> öğretmen paneli filtreleri (`alan`, `okul`) eklendi. Ön yüzden istenen küçük şablon değişiklikleri **8. bölümde**.
 Stil: `core/static/core/style.css`
 
 ## 1. URL adları (`{% url %}` bunları arar)
 
-Şablonlar bu dört adı kullanıyor. Biri eksikse sayfa `NoReverseMatch` hatası verir.
+Şablonlar bu adları kullanıyor. Biri eksikse sayfa `NoReverseMatch` hatası verir.
 
 | Ad           | Önerilen yol     | Şablon                    |
 |--------------|------------------|---------------------------|
 | `index`      | `/`              | `core/index.html`         |
 | `profil`     | `/profil/`       | `core/profil.html`        |
 | `eslesmeler` | `/eslesmeler/`   | `core/eslesmeler.html`    |
+| `ogretmen`   | `/ogretmen/`     | `core/ogretmen.html`      |
 | `firma` **(yeni)** | `/firma/`  | `core/firma.html`         |
+| `firma_tesekkur` **(yeni)** | `/firma/tesekkurler/` | `core/tesekkurler.html` |
 
-Öneri (`config/urls.py`):
+`config/urls.py` (uygulandı):
 
 ```python
 from core import views
@@ -28,12 +33,14 @@ urlpatterns = [
     path("", views.index, name="index"),
     path("profil/", views.profil, name="profil"),
     path("eslesmeler/", views.eslesmeler, name="eslesmeler"),
-    path("firma/", views.firma, name="firma"),  # yeni
+    path("ogretmen/", views.ogretmen, name="ogretmen"),
+    path("firma/", views.firma, name="firma"),
+    path("firma/tesekkurler/", views.firma_tesekkur, name="firma_tesekkur"),
 ]
 ```
 
-Not: `core/index.html` içindeki "Firmayım" butonu hâlâ `href="#"`. `firma` URL'si eklenince `{% url 'firma' %}` yapacağım
-(önce eklersem URL yokken ana sayfa `NoReverseMatch` verir).
+Not: `firma` ve `ogretmen` URL'leri artık var. `core/index.html` içindeki "Öğretmenim" ve "Firmayım" butonları
+`{% url 'ogretmen' %}` ve `{% url 'firma' %}` yapılabilir (8. bölüm).
 
 Namespace (`app_name = "core"`) eklenirse şablonlarda `{% url 'core:profil' %}` gibi değişmesi gerekir; haber verin.
 
@@ -115,7 +122,48 @@ Form `POST` ile `{% url 'firma' %}` adresine gider, `{% csrf_token %}` içerir. 
 - Bilinmeyen seçenek değerleri ve sayı olmayan beceri id'leri elenmeli.
 - Form serbest metin olarak sadece `firm_name` ve `working_hours` alıyor. Kişisel veri alanı yok.
 
-## 6. Örnek view taslağı (sadece öneri)
+### Arka uçta ne oluyor (uygulandı)
+
+- Doğrulama `core/forms.py` → `ListingForm` (ModelForm). `skills` en az bir tane olmalı.
+- **Geçerli** → yeni bir `Firm` (`data_source=real`, `publish_consent=False`) + `Listing` + `ListingSkill` satırları,
+  `302` ile `{% url 'firma_tesekkur' %}` sayfasına yönlendirme (POST/redirect/GET).
+  Başlık otomatik: `"<tür> - <bölüm>"`, ör. `"Staj - Talaşlı imalat"`.
+- **Geçersiz** → aynı şablon `400` ile tekrar gösterilir. Context'te `form` var: `form.errors`, `form.non_field_errors`,
+  alan bazında `form.firm_name.errors`, `form.skills.errors` vb. (mesajlar Türkçe). Şablon şu an bunları göstermiyor (8. bölüm).
+- Aynı ad onaylı bir firmaya ait olsa bile **her gönderimde yeni firma** açılır; böylece kimse başka firmanın adını yazarak
+  onaysız ilan yayınlayamaz. Admin onayı: `Firm.publish_consent` işaretlenir (admin'de ilan listesinde toplu işlem de var).
+- Onaylanana kadar ilan **ne eşleşmede ne öğretmen panelinde** görünür (`matching.visible_listing_q()`).
+
+## 5c. `ogretmen` → `core/ogretmen.html` **(yeni filtreler)**
+
+GET parametreleri (ikisi de isteğe bağlı, geçersiz değerler sessizce yok sayılır):
+
+| Parametre | Değer | Etki |
+|-----------|-------|------|
+| `alan`    | `machining` / `welding` / `automation` / `electrical` / `other` | Sadece bu bölümdeki ilanlar sayılır |
+| `okul`    | `School.id` | "Okulda öğretiliyor mu?" bu okula göre. Yoksa / geçersizse ilk okul |
+
+Context:
+
+| Değişken | Tür | Not |
+|----------|-----|-----|
+| `panel.rows` | `DemandRow` listesi, **en çok ilan isteyen beceri başta** | |
+| `satir.skill` | `Skill` | `name_tr` |
+| `satir.listing_count` **(yeni)** | int | Bu beceriyi isteyen aktif ve onaylı ilan sayısı (sıralama buna göre) |
+| `satir.firm_count` | int | Bu ilanların kaç farklı firmadan geldiği |
+| `satir.taught` | `True` / `False` / `None` | Evet / Hayır / henüz incelenmedi (`SchoolSkill`) |
+| `panel.firm_count` | int | İlanları sayılan farklı firma sayısı |
+| `panel.school` | `School` ya da `None` | Karşılaştırılan okul |
+| `panel.schools` **(yeni)** | `School` listesi | Okul seçimi için (aynı veri türünden okullar) |
+| `panel.gap_count` | int | `taught is False` olan satır sayısı |
+| `panel.is_sample` | bool | Gerçek onaylı ilan yoksa örnek veri gösterilir, etiket zorunlu |
+| `panel.field_of_study` / `alan` **(yeni)** | str | Seçili bölüm, `""` = hepsi |
+| `alanlar` **(yeni)** | `(değer, Türkçe ad)` listesi | Bölüm filtresi için açılır liste seçenekleri |
+
+Örnek veri, sadece hiç gerçek onaylı ilan yokken gösterilir. Gerçek veri varken bir bölümde ilan yoksa liste boş kalır
+(örnek veriye geçilmez).
+
+## 6. İlk view taslağı (eski öneri, artık `core/views.py`'de uygulandı)
 
 ```python
 from django.shortcuts import redirect, render
@@ -142,7 +190,7 @@ def firma(request):
 Açık soru: `match_profile()` kaydedilmiş bir `StudentProfile` istiyor. Her GET isteğinde
 veritabanına profil yazılsın mı, yoksa eşleştirme kayıt açmadan mı yapılsın? Karar back end'in.
 
-## 7. Yusuf için öneri: modele eklenecek alanlar **(yeni)**
+## 7. Modele eklenen alanlar **(uygulandı, migration `0003_listing_field_hours_experience`)**
 
 Firmalardan gelen geri bildirim:
 - Firm A: "Çalışma saatleri ve adaylardan beklenen deneyim düzeyi eklenebilir."
@@ -198,10 +246,27 @@ class Listing(SourceModel):
 
 Hepsinin varsayılanı olduğu için mevcut satırlar migration'da sorun çıkarmaz: `python manage.py makemigrations core`.
 
-### 7.3 Açık sorular (karar back end'in)
+### 7.3 Açık sorular → kararlar
 
-- `Listing.title` zorunlu ama formda başlık alanı yok. Öneri: view otomatik üretsin, ör. `"Staj - Talaşlı imalat"`.
-- Firma adı formdan geliyor: aynı adla var olan `Firm` mı kullanılsın (`get_or_create`), yoksa her ilan yeni firma mı?
-- Formdan gelen ilan `data_source=real` mi olacak? Olursa `publish_consent=False` olduğu için `visible_listings()` onu göstermez. Test sürümünde `sample` kalması daha güvenli olabilir.
+- `Listing.title`: otomatik, `"Staj - Talaşlı imalat"` gibi.
+- Firma: her gönderimde yeni `Firm` (onaysız). Admin gerekirse ilanı var olan firmaya taşır.
+- Formdan gelen ilan `data_source=real`, `publish_consent=False`: admin onayına kadar görünmez.
 - Beceri listesinin bölüme göre filtrelenmesi (Firm D'nin "bölümün yeterlilik kıstasları" önerisi) şimdilik yok. Ön yüzde sadece not var: "Bu bölüm için gereken becerileri aşağıdan seçin." İleride `Skill.category` ile `FieldOfStudy` eşlenerek view'da filtrelenebilir.
-- `load_sample_data` komutundaki örnek ilanlara `working_hours` ve `experience_level` eklenirse eşleşmeler sayfasında yeni satır görünür.
+- `load_sample_data` örnek ilanlara bölüm, saat ve deneyim ekliyor (eski örnek ilanları da güncelliyor).
+
+## 8. Ön yüzden istenen şablon değişiklikleri **(week 4 arka uç)**
+
+Arka uç bu şablonlara dokunmadı (tek istisna: yeni `tesekkurler.html`). Şunlar ön yüz tarafında yapılmalı:
+
+1. **`firma.html` – hata mesajları.** Geçersiz gönderimde sayfa `400` ile tekrar açılıyor ama hiçbir mesaj görünmüyor ve
+   seçimler kayboluyor. Öneri: her alanın altında `{% if form.firm_name.errors %}<p class="form-hata">{{ form.firm_name.errors.0 }}</p>{% endif %}`
+   (diğerleri: `field_of_study`, `type`, `working_hours`, `experience_level`, `skills`) ve değerleri geri doldurmak için
+   `value="{{ form.firm_name.value|default:'' }}"`, seçili seçenekte `{% if form.field_of_study.value == "machining" %}selected{% endif %}`.
+   En sık görülecek hata: hiç beceri seçilmemesi ("En az bir beceri seçin.").
+2. **`ogretmen.html` – sayım metni.** Sıralama artık ilan sayısına göre. `{{ satir.firm_count }} firma istiyor` yerine
+   `{{ satir.listing_count }} ilan ({{ satir.firm_count }} firma)` gibi bir metin ve alttaki "Sıralama ... farklı firma sayısına göredir"
+   notunun "aktif ilan sayısına göredir" olarak güncellenmesi gerekiyor. Şu an sayfa doğru sayıyı (firma) gösteriyor ama not sıralamayı yanlış anlatıyor.
+3. **`ogretmen.html` – filtre formu.** `<form method="get">` içinde `alan` açılır listesi (`alanlar` ile döngü, seçili olan `alan`)
+   ve `okul` listesi (`panel.schools`, seçili olan `panel.school.id`). Filtre şablonsuz da çalışıyor: `/ogretmen/?alan=welding`.
+4. **`index.html` – butonlar.** "Öğretmenim" → `{% url 'ogretmen' %}`, "Firmayım" → `{% url 'firma' %}`.
+5. **`tesekkurler.html`** arka uç tarafından en sade hâliyle eklendi; metin ve görünüm ön yüzün kararı.

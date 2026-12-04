@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{# Arka uç tarafından eklendi (POST/redirect/GET için hedef sayfa gerekiyordu). #}
+{# Metin ve görünüm ön yüz tarafından değiştirilebilir; sadece URL adı 'firma_tesekkur' kalmalı. #}
+
+{% block title %}Teşekkürler - SkillBridge Kayseri{% endblock %}
+{% block icerik_sinifi %}icerik icerik-dar{% endblock %}
+
+{% block content %}
+  <h1>Teşekkürler</h1>
+  <p class="alt-baslik">İlanınız kaydedildi.</p>
+  <p>İlan, yönetici onayladıktan sonra öğrencilere görünecek.</p>
+
+  <div class="buton-grubu">
+    <a href="{% url 'firma' %}" class="buton buton-ikincil">Yeni ilan ekle</a>
+    <a href="{% url 'index' %}" class="buton">Ana sayfaya dön</a>
+  </div>
+{% endblock %}

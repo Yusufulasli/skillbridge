@@ -1,5 +1,5 @@
 """Matching rule and teacher-dashboard queries (see docs/week1/database-plan.md, sections 4 and 5)."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from django.db.models import Count, Q
 
@@ -36,12 +36,20 @@ class MatchResult:
         return len(self.matched) + len(self.missing)
 
 
+def visible_listing_q():
+    """The one visibility rule, as a filter: active, and either sample data or a firm with publish consent.
+
+    Listings sent through the firm form belong to a new firm with publish_consent=False, so they stay hidden
+    (from matching and from the teacher page) until an admin approves the firm.
+    """
+    return Q(is_active=True) & (Q(data_source=DataSource.SAMPLE) | Q(firm__publish_consent=True))
+
+
 def visible_listings():
-    """Active listings. Real listings need the firm's publish consent; sample listings are always allowed
+    """Listings that may be shown on the site. Sample listings are always allowed
     (templates must show the 'Sample data' label for them)."""
     return (
-        Listing.objects.filter(is_active=True)
-        .filter(Q(data_source=DataSource.SAMPLE) | Q(firm__publish_consent=True))
+        Listing.objects.filter(visible_listing_q())
         .select_related("firm")
         .prefetch_related("skills")
     )
@@ -104,14 +112,17 @@ def curriculum_gap(school):
 
 @dataclass
 class DemandRow:
-    """One line of the teacher page: a skill, how many firms want it, and whether the school teaches it.
+    """One line of the teacher page.
 
-    taught is True / False, or None when the school has not been reviewed for this skill yet.
+    listing_count: active, visible listings that require the skill (the page is sorted by this).
+    firm_count: distinct firms among those listings (one firm with many listings counts once).
+    taught: True / False from SchoolSkill, or None when the school has not been reviewed for this skill yet.
     """
 
     skill: Skill
     firm_count: int
     taught: object
+    listing_count: int = 0
 
 
 @dataclass
@@ -120,35 +131,65 @@ class TeacherDashboard:
     firm_count: int
     school: object
     is_sample: bool
+    field_of_study: str = ""          # "" = all fields
+    schools: list = field(default_factory=list)  # schools that can be chosen (same data source)
 
     @property
     def gap_count(self):
         return sum(1 for row in self.rows if row.taught is False)
 
 
-def _dashboard_for(data_source):
-    skills = list(most_wanted_skills(data_source))
-    school = School.objects.filter(data_source=data_source).order_by("id").first()
+def _dashboard_listings(data_source, field_of_study=""):
+    """Visible listings of one data source (listing and firm), optionally of one field of study."""
+    listings = Listing.objects.filter(
+        visible_listing_q(), data_source=data_source, firm__data_source=data_source
+    )
+    if field_of_study:
+        listings = listings.filter(field_of_study=field_of_study)
+    return listings
+
+
+def _dashboard_for(data_source, field_of_study="", school_id=None):
+    listings = _dashboard_listings(data_source, field_of_study)
+    skills = (
+        Skill.objects.filter(listings__in=listings)
+        .annotate(
+            listing_count=Count("listings", distinct=True),
+            firm_count=Count("listings__firm", distinct=True),
+        )
+        .order_by("-listing_count", "-firm_count", "name_en")
+    )
+
+    schools = list(School.objects.filter(data_source=data_source).order_by("id"))
+    # The chosen school if it exists in this data source, otherwise the first one (invalid ids are ignored).
+    school = next((s for s in schools if s.id == school_id), schools[0] if schools else None)
     taught = {}
     if school:
         taught = dict(
             SchoolSkill.objects.filter(school=school, data_source=data_source).values_list("skill_id", "taught")
         )
-    firm_count = (
-        Firm.objects.filter(
-            data_source=data_source,
-            publish_consent=True,
-            listings__is_active=True,
-            listings__data_source=data_source,
-        )
-        .distinct()
-        .count()
+
+    rows = [
+        DemandRow(skill=s, firm_count=s.firm_count, taught=taught.get(s.id), listing_count=s.listing_count)
+        for s in skills
+    ]
+    firm_count = Firm.objects.filter(listings__in=listings).distinct().count()
+    return TeacherDashboard(
+        rows=rows,
+        firm_count=firm_count,
+        school=school,
+        is_sample=data_source == DataSource.SAMPLE,
+        field_of_study=field_of_study,
+        schools=schools,
     )
-    rows = [DemandRow(skill=s, firm_count=s.firm_count, taught=taught.get(s.id)) for s in skills]
-    return TeacherDashboard(rows=rows, firm_count=firm_count, school=school, is_sample=data_source == DataSource.SAMPLE)
 
 
-def teacher_dashboard():
-    """Real data if there is any; otherwise labelled sample data so the page is never empty during the pilot."""
-    real = _dashboard_for(DataSource.REAL)
-    return real if real.rows else _dashboard_for(DataSource.SAMPLE)
+def teacher_dashboard(field_of_study="", school_id=None):
+    """Real data if any real listing is visible; otherwise labelled sample data so the page is never empty.
+
+    The choice does not depend on the field filter: when real data exists, an empty filtered result stays empty
+    instead of silently switching to sample data.
+    """
+    has_real = _dashboard_listings(DataSource.REAL).exists()
+    source = DataSource.REAL if has_real else DataSource.SAMPLE
+    return _dashboard_for(source, field_of_study, school_id)

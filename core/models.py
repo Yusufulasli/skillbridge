@@ -15,6 +15,19 @@ class DataSource(models.TextChoices):
     SAMPLE = "sample", "Sample"
 
 
+class FieldOfStudy(models.TextChoices):
+    """Field of study (bölüm). Shared by StudentProfile and Listing so both always offer the same options.
+
+    Values are stored in the database; the Turkish labels are what admin and get_..._display() show.
+    """
+
+    MACHINING = "machining", "Talaşlı imalat"
+    WELDING = "welding", "Kaynak"
+    AUTOMATION = "automation", "Endüstriyel otomasyon"
+    ELECTRICAL = "electrical", "Elektrik"
+    OTHER = "other", "Diğer"
+
+
 class SourceModel(models.Model):
     """Abstract base: marks every record as real or sample data."""
 
@@ -85,9 +98,21 @@ class Listing(SourceModel):
         ENTRY_LEVEL_JOB = "entry_level_job", "İş"
         VISIT = "visit", "Firma ziyareti"
 
+    class ExperienceLevel(models.TextChoices):
+        NONE = "none", "Deneyim gerekmez"
+        INTERNSHIP_OR_WORKSHOP = "internship_or_workshop", "Staj veya okul atölyesi deneyimi yeterli"
+        SIX_MONTHS = "six_months", "En az 6 ay iş deneyimi"
+
     firm = models.ForeignKey(Firm, on_delete=models.CASCADE, related_name="listings")
     title = models.CharField(max_length=160)
     type = models.CharField(max_length=20, choices=Type.choices, default=Type.INTERNSHIP)
+    # Week 4 firm feedback: Firm D wants the field chosen first, Firm A wants hours and experience level.
+    # Defaults keep listings created before these fields existed valid.
+    field_of_study = models.CharField(max_length=20, choices=FieldOfStudy.choices, default=FieldOfStudy.OTHER)
+    working_hours = models.CharField(max_length=60, blank=True, help_text="e.g. 'Hafta içi 08:00–17:00'")
+    experience_level = models.CharField(
+        max_length=30, choices=ExperienceLevel.choices, default=ExperienceLevel.NONE
+    )
     description = models.TextField(blank=True)
     is_active = models.BooleanField(default=True)
     skills = models.ManyToManyField(Skill, through="ListingSkill", related_name="listings")
@@ -140,14 +165,11 @@ class SchoolSkill(SourceModel):
 class StudentProfile(models.Model):
     """Anonymous profile: random code + field of study + skills. No personal data."""
 
-    class Field(models.TextChoices):
-        MACHINING = "machining", "Machining"
-        WELDING = "welding", "Welding"
-        AUTOMATION = "automation", "Automation"
-        OTHER = "other", "Other"
+    # Old name kept so existing code (e.g. views.VALID_ALAN) keeps working.
+    Field = FieldOfStudy
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    field_of_study = models.CharField(max_length=20, choices=Field.choices, default=Field.OTHER)
+    field_of_study = models.CharField(max_length=20, choices=FieldOfStudy.choices, default=FieldOfStudy.OTHER)
     created_at = models.DateTimeField(auto_now_add=True)
     skills = models.ManyToManyField(Skill, through="ProfileSkill", related_name="profiles")
 
