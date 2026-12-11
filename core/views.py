@@ -98,7 +98,12 @@ def firma(request):
         status = 200
         UsageLog.objects.create(event=UsageLog.Event.VIEW_FIRM_FORM)
 
-    context = {"form": form, "beceriler": Skill.objects.all()}
+    context = {
+        "form": form,
+        "beceriler": Skill.objects.all(),
+        # After a failed POST the ticked skills stay ticked (ids as strings, the same as in the HTML).
+        "secili_beceriler": set(request.POST.getlist("skills")) if form.is_bound else set(),
+    }
     return render(request, _template("firma.html"), context, status=status)
 
 

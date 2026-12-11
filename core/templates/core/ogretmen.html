@@ -6,6 +6,13 @@
 {% block content %}
   <h1>En çok aranan beceriler</h1>
 
+  {# Hocanın isteği (Week 5): öğretmen sonuçları kesin sanmasın. #}
+  {# "Okulda öğretiliyor" bilgisi MEB çerçeve programından gelecek; liste yüklenip #}
+  {# "taught" sütunu güncellenince bu not kaldırılabilir. #}
+  <p class="uyari-notu" role="note">
+    <strong>Not:</strong> Bu sonuçlar örnek veriye dayanıyor, MEB listesi gelene kadar kesin değil.
+  </p>
+
   {# Gerçek firma verisi yoksa panel örnek veriyle dolar; bu durumda etiket zorunlu #}
   {% if panel.is_sample %}
     <p>
