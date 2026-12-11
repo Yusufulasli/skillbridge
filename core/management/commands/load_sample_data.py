@@ -2,11 +2,13 @@
 
 Usage: python manage.py load_sample_data
 All records are created with data_source='sample'. Real firm data is entered only after interviews.
+Skills that load_skill_list already loaded (real skill list) are reused, not copied.
 Older sample records (English names) are renamed instead of duplicated.
 """
 from django.core.management.base import BaseCommand
 
 from core.models import DataSource, Firm, Listing, ListingSkill, School, SchoolSkill, Skill
+from core.skill_list import names_for
 
 S = DataSource.SAMPLE
 
@@ -66,8 +68,12 @@ class Command(BaseCommand):
 
         skills = {}
         for tr, en, cat in SKILLS:
-            skills[en], _ = Skill.objects.get_or_create(
-                name_en=en, data_source=S, defaults={"name_tr": tr, "category": cat})
+            # The skill may already be there from load_skill_list, under its new name and as real data:
+            # use that record (no copy). Only a missing skill is created as sample.
+            skill = Skill.objects.filter(name_en__in=names_for(en)).order_by("id").first()
+            if skill is None:
+                skill = Skill.objects.create(name_en=en, name_tr=tr, category=cat, data_source=S)
+            skills[en] = skill
 
         for firm_name, title, type_, skill_names, details in LISTINGS:
             firm, _ = Firm.objects.get_or_create(

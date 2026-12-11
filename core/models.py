@@ -51,6 +51,9 @@ class Skill(SourceModel):
         TECHNICAL_DRAWING = "technical_drawing", "Technical drawing"
         MAINTENANCE = "maintenance", "Maintenance"
         ASSEMBLY = "assembly", "Assembly"
+        # Week 5: new groups from the 19-skill list (core/skill_list.py).
+        ELECTRICAL = "electrical", "Electrical"
+        MEASUREMENT_QUALITY = "measurement_quality", "Measurement & quality"
         OTHER = "other", "Other"
 
     name_tr = models.CharField(max_length=120)
