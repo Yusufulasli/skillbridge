@@ -100,3 +100,9 @@ class TeacherNoteTests(TestCase):
         self.assertContains(response, self.REAL_NOTE)
         self.assertContains(response, "kesin değil")
         self.assertNotContains(response, self.SAMPLE_NOTE)
+        # The "Sample data" label at the top must not be shown on a page with only real data.
+        self.assertNotContains(response, "Sample data")
+
+    def test_sample_label_is_shown_while_the_page_uses_sample_data(self):
+        self.assertContains(self.client.get(reverse("ogretmen")), "Sample data")
+        self.assertContains(self.client.get(reverse("index")), "Sample data")

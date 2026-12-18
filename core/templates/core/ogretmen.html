@@ -3,6 +3,9 @@
 {% block title %}Öğretmen paneli - SkillBridge Kayseri{% endblock %}
 {% block icerik_sinifi %}icerik icerik-dar{% endblock %}
 
+{# Panel onaylı gerçek firma verisi gösteriyorsa üstteki "Sample data" etiketi yanlış olur (Week 6 canlı test). #}
+{% block ornek_etiketi %}{% if panel.is_sample %}{{ block.super }}{% endif %}{% endblock %}
+
 {% block content %}
   <h1>En çok aranan beceriler</h1>
 
