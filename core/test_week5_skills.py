@@ -112,3 +112,12 @@ class SkillListTests(TestCase):
             with self.subTest(url=url):
                 shown = [skill.name_tr for skill in self.client.get(url).context["beceriler"]]
                 self.assertEqual(shown, expected)
+
+
+class HomePageLinkTests(TestCase):
+    def test_all_three_buttons_open_their_pages(self):
+        response = self.client.get(reverse("index"))
+        for name in ("profil", "ogretmen", "firma"):
+            with self.subTest(name=name):
+                self.assertContains(response, f'href="{reverse(name)}"')
+        self.assertNotContains(response, 'href="#"')
