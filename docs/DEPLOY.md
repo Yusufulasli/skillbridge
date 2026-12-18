@@ -79,6 +79,7 @@ are expected: turn on **Force HTTPS** in the Web tab instead.
 cd ~/skillbridge
 python manage.py migrate
 python manage.py load_sample_data      # labelled SAMPLE data only
+python manage.py load_skill_list       # the final 19-skill list (Week 5); run it AFTER load_sample_data
 python manage.py createsuperuser       # use a strong password: /admin/ is reachable from the internet
 python manage.py collectstatic --noinput
 ```
@@ -91,7 +92,7 @@ If the Web tab has a **Force HTTPS** switch, turn it on.
 
 Open each page with your phone and a laptop:
 
-1. `/` home page, `/profil/` (skills list is filled), `/eslesmeler/?beceri=1` (cards show hours and experience),
+1. `/` home page, `/profil/` (19 skills, from "Teknik resim okuma ve yorumlama" to "İş sağlığı ve güvenliği"), `/eslesmeler/?beceri=1` (cards show hours and experience),
    `/ogretmen/` and `/ogretmen/?alan=welding`, `/firma/`.
 2. Send the firm form with a test name such as "Deneme Firma" -> the thank-you page opens.
 3. The test listing must **not** appear on `/eslesmeler/` or `/ogretmen/` yet.
@@ -106,6 +107,7 @@ Open each page with your phone and a laptop:
 cd ~/skillbridge && git pull
 python manage.py migrate
 python manage.py load_sample_data      # safe to repeat: fills new fields on sample listings, adds no duplicates
+python manage.py load_skill_list       # safe to repeat: a second run changes nothing
 python manage.py collectstatic --noinput
 ```
 Then press **Reload** on the Web tab.
