@@ -6,6 +6,7 @@ from django.views.decorators.http import require_http_methods, require_safe
 from .forms import ListingForm
 from .matching import match_skills, teacher_dashboard
 from .models import FieldOfStudy, Skill, UsageLog
+from .skill_list import in_list_order
 
 # Valid values for the "alan" (field of study) parameter, taken from the model so they cannot drift apart.
 # The same list is used by the student profile, the firm form and the teacher filter.
@@ -33,7 +34,7 @@ def index(request):
 
 @require_safe
 def profil(request):
-    return render(request, _template("profil.html"), {"beceriler": Skill.objects.all()})
+    return render(request, _template("profil.html"), {"beceriler": in_list_order(Skill.objects.all())})
 
 
 @require_safe
@@ -100,7 +101,7 @@ def firma(request):
 
     context = {
         "form": form,
-        "beceriler": Skill.objects.all(),
+        "beceriler": in_list_order(Skill.objects.all()),
         # After a failed POST the ticked skills stay ticked (ids as strings, the same as in the HTML).
         "secili_beceriler": set(request.POST.getlist("skills")) if form.is_bound else set(),
     }
