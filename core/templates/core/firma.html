@@ -1,78 +1,120 @@
 {% extends "base.html" %}
 
-{% block title %}Yeni ilan - SkillBridge Kayseri{% endblock %}
+{% block title %}{% if form.errors %}Hata: {% endif %}Yeni ilan - SkillBridge Kayseri{% endblock %}
 {% block icerik_sinifi %}icerik icerik-dar{% endblock %}
 
 {% block content %}
   <h1>Yeni ilan</h1>
 
+  {# Form hatalıysa: önce üstte hataların listesi, sonra her alanın yanında kendi hatası. #}
+  {# Listedeki bağlantı, imleci ilgili alana götürür. role="alert": ekran okuyucu hemen okur. #}
+  {% if form.errors %}
+    <div class="hata-ozeti" role="alert" aria-labelledby="hata-ozeti-baslik">
+      <h2 id="hata-ozeti-baslik" class="hata-ozeti-baslik">İlan kaydedilmedi. Lütfen şunları düzeltin:</h2>
+      <ul>
+        {% for hata in form.non_field_errors %}<li>{{ hata }}</li>{% endfor %}
+        {% if form.firm_name.errors %}<li><a href="#firma-adi">{{ form.firm_name.errors.0 }}</a></li>{% endif %}
+        {% if form.field_of_study.errors %}<li><a href="#alan">{{ form.field_of_study.errors.0 }}</a></li>{% endif %}
+        {% if form.type.errors %}<li><a href="#tur-staj">{{ form.type.errors.0 }}</a></li>{% endif %}
+        {% if form.working_hours.errors %}<li><a href="#calisma-saatleri">{{ form.working_hours.errors.0 }}</a></li>{% endif %}
+        {% if form.experience_level.errors %}<li><a href="#deneyim-yok">{{ form.experience_level.errors.0 }}</a></li>{% endif %}
+        {% if form.skills.errors %}<li><a href="#beceriler">{{ form.skills.errors.0 }}</a></li>{% endif %}
+      </ul>
+    </div>
+  {% endif %}
+
   {# POST: ilan veritabanına yazılacak, bu yüzden GET değil. #}
   {# action aynı sayfa: view GET'te formu gösterir, POST'ta kaydeder. #}
-  <form action="{% url 'firma' %}" method="post">
+  {# novalidate: tarayıcının kendi baloncukları yerine sunucunun Türkçe hata mesajları görünsün #}
+  {# (beceri kutuları için tarayıcı zaten kontrol yapamıyor). required yine duruyor: ekran okuyucu "zorunlu" der. #}
+  <form action="{% url 'firma' %}" method="post" novalidate>
     {# Django, POST formlarında bu gizli anahtarı ister (CSRF koruması) #}
     {% csrf_token %}
 
     {# 1. Firma adı → name="firm_name" (Firm.name, en fazla 160 karakter) #}
-    <div class="form-alani">
+    <div class="form-alani{% if form.firm_name.errors %} form-alani-hata{% endif %}">
       <label for="firma-adi" class="form-etiket">Firma adı</label>
-      <input type="text" id="firma-adi" name="firm_name" maxlength="160" required autocomplete="off" aria-describedby="firma-adi-ipucu">
+      {% if form.firm_name.errors %}
+        <p id="firma-adi-hata" class="form-hata"><span class="gorunmez">Hata: </span>{{ form.firm_name.errors|join:" " }}</p>
+      {% endif %}
+      <input type="text" id="firma-adi" name="firm_name" maxlength="160" required autocomplete="off"
+             value="{{ form.firm_name.value|default_if_none:'' }}"
+             aria-describedby="{% if form.firm_name.errors %}firma-adi-hata {% endif %}firma-adi-ipucu"
+             {% if form.firm_name.errors %}aria-invalid="true"{% endif %}>
       <p id="firma-adi-ipucu" class="form-ipucu">Adınızın görünmesini istemiyorsanız "Firma A" gibi bir etiket yazabilirsiniz.</p>
     </div>
 
     {# 2. Alan / bölüm → name="field_of_study" #}
-    {# Değerler profil.html'deki "Alanın" listesiyle ve FieldOfStudy önerisiyle aynı. #}
-    {# İlk seçeneğin değeri boş + required: firma bölüm seçmeden formu gönderemez. #}
-    <div class="form-alani">
+    {# Seçenekler modeldeki FieldOfStudy listesinden gelir (profil.html'deki "Alanın" listesiyle aynı). #}
+    {# İlk seçeneğin değeri boş: firma bölüm seçmezse sunucu "Bir alan / bölüm seçin." der. #}
+    {# Hatalı gönderimde firmanın seçtiği bölüm seçili kalır. #}
+    <div class="form-alani{% if form.field_of_study.errors %} form-alani-hata{% endif %}">
       <label for="alan" class="form-etiket">Alan / bölüm</label>
-      <select id="alan" name="field_of_study" required>
+      {% if form.field_of_study.errors %}
+        <p id="alan-hata" class="form-hata"><span class="gorunmez">Hata: </span>{{ form.field_of_study.errors|join:" " }}</p>
+      {% endif %}
+      <select id="alan" name="field_of_study" required
+              {% if form.field_of_study.errors %}aria-describedby="alan-hata" aria-invalid="true"{% endif %}>
         <option value="">Bölüm seçin</option>
-        <option value="machining">Talaşlı imalat</option>
-        <option value="welding">Kaynak</option>
-        <option value="automation">Endüstriyel otomasyon</option>
-        <option value="electrical">Elektrik</option>
-        <option value="other">Diğer</option>
+        {% for deger, etiket in form.fields.field_of_study.choices %}
+          <option value="{{ deger }}"{% if form.is_bound and form.field_of_study.value == deger %} selected{% endif %}>{{ etiket }}</option>
+        {% endfor %}
       </select>
     </div>
 
     {# 3. İlan türü → name="type" (Listing.Type değerleri) #}
-    <fieldset>
+    {# İlk açılışta "Staj" seçili (modelin varsayılanı); hatalı gönderimde firmanın seçimi kalır. #}
+    <fieldset class="{% if form.type.errors %}form-alani-hata{% endif %}"
+              {% if form.type.errors %}aria-describedby="tur-hata"{% endif %}>
       <legend>İlan türü</legend>
+      {% if form.type.errors %}
+        <p id="tur-hata" class="form-hata"><span class="gorunmez">Hata: </span>{{ form.type.errors|join:" " }}</p>
+      {% endif %}
       <div class="radyo-grubu">
         <label class="secenek" for="tur-staj">
-          <input type="radio" id="tur-staj" name="type" value="internship" checked>
+          <input type="radio" id="tur-staj" name="type" value="internship"{% if form.type.value == "internship" %} checked{% endif %}>
           Staj
         </label>
         <label class="secenek" for="tur-is">
-          <input type="radio" id="tur-is" name="type" value="entry_level_job">
+          <input type="radio" id="tur-is" name="type" value="entry_level_job"{% if form.type.value == "entry_level_job" %} checked{% endif %}>
           İş
         </label>
         <label class="secenek" for="tur-ziyaret">
-          <input type="radio" id="tur-ziyaret" name="type" value="visit">
+          <input type="radio" id="tur-ziyaret" name="type" value="visit"{% if form.type.value == "visit" %} checked{% endif %}>
           Firma ziyareti
         </label>
       </div>
     </fieldset>
 
-    {# 4. Çalışma saatleri → name="working_hours" (kısa serbest metin, boş bırakılabilir) #}
-    <div class="form-alani">
+    {# 4. Çalışma saatleri → name="working_hours" (kısa serbest metin, boş bırakılabilir, en fazla 60 karakter) #}
+    <div class="form-alani{% if form.working_hours.errors %} form-alani-hata{% endif %}">
       <label for="calisma-saatleri" class="form-etiket">Çalışma saatleri</label>
-      <input type="text" id="calisma-saatleri" name="working_hours" maxlength="60" autocomplete="off" placeholder="Hafta içi 08:00–17:00">
+      {% if form.working_hours.errors %}
+        <p id="calisma-saatleri-hata" class="form-hata"><span class="gorunmez">Hata: </span>{{ form.working_hours.errors|join:" " }}</p>
+      {% endif %}
+      <input type="text" id="calisma-saatleri" name="working_hours" maxlength="60" autocomplete="off" placeholder="Hafta içi 08:00–17:00"
+             value="{{ form.working_hours.value|default_if_none:'' }}"
+             {% if form.working_hours.errors %}aria-describedby="calisma-saatleri-hata" aria-invalid="true"{% endif %}>
     </div>
 
     {# 5. Beklenen deneyim düzeyi → name="experience_level" (Listing.ExperienceLevel önerisi) #}
-    <fieldset>
+    <fieldset class="{% if form.experience_level.errors %}form-alani-hata{% endif %}"
+              {% if form.experience_level.errors %}aria-describedby="deneyim-hata"{% endif %}>
       <legend>Beklenen deneyim düzeyi</legend>
+      {% if form.experience_level.errors %}
+        <p id="deneyim-hata" class="form-hata"><span class="gorunmez">Hata: </span>{{ form.experience_level.errors|join:" " }}</p>
+      {% endif %}
       <div class="radyo-grubu">
         <label class="secenek" for="deneyim-yok">
-          <input type="radio" id="deneyim-yok" name="experience_level" value="none" checked>
+          <input type="radio" id="deneyim-yok" name="experience_level" value="none"{% if form.experience_level.value == "none" %} checked{% endif %}>
           Deneyim gerekmez
         </label>
         <label class="secenek" for="deneyim-atolye">
-          <input type="radio" id="deneyim-atolye" name="experience_level" value="internship_or_workshop">
+          <input type="radio" id="deneyim-atolye" name="experience_level" value="internship_or_workshop"{% if form.experience_level.value == "internship_or_workshop" %} checked{% endif %}>
           Staj veya okul atölyesi deneyimi yeterli
         </label>
         <label class="secenek" for="deneyim-6-ay">
-          <input type="radio" id="deneyim-6-ay" name="experience_level" value="six_months">
+          <input type="radio" id="deneyim-6-ay" name="experience_level" value="six_months"{% if form.experience_level.value == "six_months" %} checked{% endif %}>
           En az 6 ay iş deneyimi
         </label>
       </div>
@@ -80,13 +122,18 @@
 
     {# 6. Gerekli beceriler → name="skills", değer Skill.id, birden çok kez gelebilir #}
     {# Bölüme göre filtreleme şimdilik yok; arka uç sonra ekleyecek. #}
-    <fieldset aria-describedby="beceri-ipucu">
+    {# Hatalı gönderimde işaretlenen beceriler işaretli kalır (secili_beceriler, view'dan gelir). #}
+    <fieldset id="beceriler" tabindex="-1" class="{% if form.skills.errors %}form-alani-hata{% endif %}"
+              aria-describedby="{% if form.skills.errors %}beceri-hata {% endif %}beceri-ipucu">
       <legend>Gerekli beceriler</legend>
       <p id="beceri-ipucu" class="grup-ipucu">Bu bölüm için gereken becerileri aşağıdan seçin.</p>
+      {% if form.skills.errors %}
+        <p id="beceri-hata" class="form-hata"><span class="gorunmez">Hata: </span>{{ form.skills.errors|join:" " }}</p>
+      {% endif %}
       <div class="beceri-listesi">
         {% for beceri in beceriler %}
           <label class="secenek" for="gerekli-{{ beceri.id }}">
-            <input type="checkbox" id="gerekli-{{ beceri.id }}" name="skills" value="{{ beceri.id }}">
+            <input type="checkbox" id="gerekli-{{ beceri.id }}" name="skills" value="{{ beceri.id }}"{% if beceri.id|stringformat:"s" in secili_beceriler %} checked{% endif %}>
             {{ beceri.name_tr }}
           </label>
         {% empty %}

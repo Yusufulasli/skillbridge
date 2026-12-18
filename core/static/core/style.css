@@ -253,6 +253,49 @@ legend {
   border-color: var(--renk-vurgu);
 }
 
+/* ---- Form hataları ---- */
+/* Formun üstündeki hata listesi: kırmızı çerçeve, her madde ilgili alana bağlantı */
+.hata-ozeti {
+  margin: 0 0 24px;
+  padding: 16px;
+  border: 3px solid var(--renk-kirmizi);
+  border-radius: var(--yuvarlak);
+}
+
+.hata-ozeti-baslik {
+  margin: 0 0 8px;
+  font-size: 1.125rem;
+}
+
+.hata-ozeti ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.hata-ozeti a {
+  font-weight: 600;
+  color: var(--renk-kirmizi);
+}
+
+/* Hatalı alan: solda kırmızı şerit, kutunun kenarı kırmızı ve kalın.
+   Renk görülmese de alanın üstündeki "Hata:" yazısı (ekran okuyucu) ve mesaj var. */
+.form-alani-hata {
+  padding-left: 12px;
+  border-left: 4px solid var(--renk-kirmizi);
+}
+
+.form-alani-hata input[type="text"],
+.form-alani-hata select {
+  border: 2px solid var(--renk-kirmizi);
+}
+
+/* Alanın kendi hata mesajı: etiketin hemen altında, kalın kırmızı */
+.form-hata {
+  margin: 0 0 8px;
+  font-weight: 600;
+  color: var(--renk-kirmizi);
+}
+
 /* Butonun altındaki küçük gri not */
 .not {
   margin: 12px 0 0;
@@ -399,6 +442,16 @@ legend {
   border: 0;
 }
 
+/* ---- Öğretmen paneli uyarı notu ---- */
+/* "Sonuçlar örnek veriye dayanıyor" notu: sarı şerit, sayfanın en üstünde */
+.uyari-notu {
+  margin: 0 0 24px;
+  padding: 12px 16px;
+  background: #fff8db;
+  border-left: 4px solid var(--renk-sari);
+  border-radius: var(--yuvarlak);
+}
+
 /* ---- 8. Geniş ekran (tablet ve masaüstü) ---- */
 @media (min-width: 768px) {
   .icerik {
@@ -443,3 +496,4 @@ legend {
     width: auto;
   }
 }
+
