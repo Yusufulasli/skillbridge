@@ -146,10 +146,14 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
-}
+# The site sends no email today. Locally, any email is printed to the console.
+# On the server (DEBUG off) MAILERS is not set, so Django's default SMTP backend is used: `check --deploy`
+# rejects the console backend (mail.E001), and if email is ever sent without an SMTP server it fails loudly.
+if DEBUG:
+    MAILERS = {
+        'default': {
+            'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+        },
+    }
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'

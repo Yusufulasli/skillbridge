@@ -11,13 +11,15 @@
   {# GET: seçimler adres çubuğuna yazılır, eşleşmeler sayfası onları okur #}
   <form action="{% url 'eslesmeler' %}" method="get">
 
-    {# Değerler StudentProfile.Field ile aynı: machining / welding / automation / other #}
+    {# Değerler StudentProfile.Field ile aynı: machining / welding / automation / electrical / other #}
+    {# "electrical" yeni: firma ilan formuyla aynı liste olsun diye eklendi (modelde de eklenecek) #}
     <div class="form-alani">
       <label for="alan" class="form-etiket">Alanın</label>
       <select id="alan" name="alan">
         <option value="machining">Talaşlı imalat</option>
         <option value="welding">Kaynak</option>
         <option value="automation">Endüstriyel otomasyon</option>
+        <option value="electrical">Elektrik</option>
         <option value="other">Diğer</option>
       </select>
     </div>
