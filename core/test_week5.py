@@ -82,11 +82,21 @@ class FirmFormErrorMessageTests(TestCase):
 
 
 class TeacherNoteTests(TestCase):
-    NOTE = "Bu sonuçlar örnek veriye dayanıyor, MEB listesi gelene kadar kesin değil."
+    SAMPLE_NOTE = "Bu sonuçlar örnek veriye dayanıyor, MEB listesi gelene kadar kesin değil."
+    REAL_NOTE = "Bu sonuçlar onaylanmış firma ilanlarına dayanıyor."
 
-    def test_note_is_shown_with_and_without_data(self):
-        self.assertContains(self.client.get(reverse("ogretmen")), self.NOTE)
+    def test_note_matches_the_data_the_page_shows(self):
+        # No real listing yet: the page shows sample data and says so.
+        response = self.client.get(reverse("ogretmen"))
+        self.assertContains(response, self.SAMPLE_NOTE)
+        self.assertNotContains(response, self.REAL_NOTE)
+
+        # Week 6: once a real firm is approved, the page switches to real data, so the note must not
+        # say "sample data" any more (found while testing the live site), but it still says "not final".
         firm = Firm.objects.create(name="F", data_source=REAL, publish_consent=True)
         listing = Listing.objects.create(firm=firm, title="L", data_source=REAL)
         listing.skills.add(Skill.objects.create(name_tr="b", name_en="s", data_source=REAL))
-        self.assertContains(self.client.get(reverse("ogretmen")), self.NOTE)
+        response = self.client.get(reverse("ogretmen"))
+        self.assertContains(response, self.REAL_NOTE)
+        self.assertContains(response, "kesin değil")
+        self.assertNotContains(response, self.SAMPLE_NOTE)

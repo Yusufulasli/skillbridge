@@ -7,10 +7,14 @@
   <h1>En çok aranan beceriler</h1>
 
   {# Hocanın isteği (Week 5): öğretmen sonuçları kesin sanmasın. #}
-  {# "Okulda öğretiliyor" bilgisi MEB çerçeve programından gelecek; liste yüklenip #}
-  {# "taught" sütunu güncellenince bu not kaldırılabilir. #}
+  {# Panel, onaylı gerçek firma ilanı varsa gerçek veriyle, yoksa örnek veriyle dolar; not buna göre değişir. #}
+  {# "Okulda öğretiliyor" bilgisi MEB listesinden ve öğretmen kontrolünden gelecek; o zamana kadar kesin değil. #}
   <p class="uyari-notu" role="note">
-    <strong>Not:</strong> Bu sonuçlar örnek veriye dayanıyor, MEB listesi gelene kadar kesin değil.
+    {% if panel.is_sample %}
+      <strong>Not:</strong> Bu sonuçlar örnek veriye dayanıyor, MEB listesi gelene kadar kesin değil.
+    {% else %}
+      <strong>Not:</strong> Bu sonuçlar onaylanmış firma ilanlarına dayanıyor. "Okulda öğretiliyor" bilgisi MEB listesi ve öğretmen kontrolü gelene kadar kesin değil.
+    {% endif %}
   </p>
 
   {# Gerçek firma verisi yoksa panel örnek veriyle dolar; bu durumda etiket zorunlu #}
