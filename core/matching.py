@@ -123,6 +123,7 @@ class DemandRow:
     firm_count: int
     taught: object
     listing_count: int = 0
+    partly: bool = False    # taught, but only in part (SchoolSkill.taught_partly)
 
 
 @dataclass
@@ -137,6 +138,10 @@ class TeacherDashboard:
     @property
     def gap_count(self):
         return sum(1 for row in self.rows if row.taught is False)
+
+    @property
+    def partly_count(self):
+        return sum(1 for row in self.rows if row.partly)
 
 
 def _dashboard_listings(data_source, field_of_study=""):
@@ -163,16 +168,20 @@ def _dashboard_for(data_source, field_of_study="", school_id=None):
     schools = list(School.objects.filter(data_source=data_source).order_by("id"))
     # The chosen school if it exists in this data source, otherwise the first one (invalid ids are ignored).
     school = next((s for s in schools if s.id == school_id), schools[0] if schools else None)
-    taught = {}
+    status = {}
     if school:
-        taught = dict(
-            SchoolSkill.objects.filter(school=school, data_source=data_source).values_list("skill_id", "taught")
-        )
+        status = {
+            skill_id: (taught, taught and partly)
+            for skill_id, taught, partly in SchoolSkill.objects.filter(
+                school=school, data_source=data_source
+            ).values_list("skill_id", "taught", "taught_partly")
+        }
 
-    rows = [
-        DemandRow(skill=s, firm_count=s.firm_count, taught=taught.get(s.id), listing_count=s.listing_count)
-        for s in skills
-    ]
+    rows = []
+    for s in skills:
+        taught, partly = status.get(s.id, (None, False))
+        rows.append(DemandRow(
+            skill=s, firm_count=s.firm_count, taught=taught, listing_count=s.listing_count, partly=partly))
     firm_count = Firm.objects.filter(listings__in=listings).distinct().count()
     return TeacherDashboard(
         rows=rows,

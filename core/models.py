@@ -154,6 +154,10 @@ class SchoolSkill(SourceModel):
     school = models.ForeignKey(School, on_delete=models.CASCADE, related_name="school_skills")
     skill = models.ForeignKey(Skill, on_delete=models.CASCADE, related_name="school_skills")
     taught = models.BooleanField(default=False)
+    # Week 7: "partly" is stored next to taught, so existing yes/no rows stay valid. It only counts when taught=True.
+    taught_partly = models.BooleanField(
+        default=False, help_text="Tick together with 'taught' if it is taught only in part (little practice, elective)."
+    )
     where_taught = models.CharField(max_length=160, blank=True, help_text="Course or workshop name")
     workshop_ready = models.BooleanField(default=False, help_text="Does the workshop have the needed machine?")
     reviewed_with_teacher = models.BooleanField(default=False)
@@ -162,7 +166,13 @@ class SchoolSkill(SourceModel):
         constraints = [models.UniqueConstraint(fields=["school", "skill"], name="unique_school_skill")]
 
     def __str__(self):
-        return f"{self.school} - {self.skill} ({'taught' if self.taught else 'not taught'})"
+        return f"{self.school} - {self.skill} ({self.status_label})"
+
+    @property
+    def status_label(self):
+        if not self.taught:
+            return "not taught"
+        return "partly taught" if self.taught_partly else "taught"
 
 
 class StudentProfile(models.Model):

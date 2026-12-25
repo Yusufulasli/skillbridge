@@ -412,6 +412,11 @@ legend {
   color: var(--renk-kirmizi);
 }
 
+/* Kısmen öğretilen beceri: beyaz üstünde okunabilen koyu sarı */
+.beceri-kismen {
+  color: #8a5a00;
+}
+
 /* ✓ ve ✗ işaretleri: renk görülmese de şekilden anlaşılsın */
 .isaret {
   margin-right: 4px;

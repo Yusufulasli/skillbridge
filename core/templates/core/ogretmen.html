@@ -16,7 +16,7 @@
     {% if panel.is_sample %}
       <strong>Not:</strong> Bu sonuçlar örnek veriye dayanıyor, MEB listesi gelene kadar kesin değil.
     {% else %}
-      <strong>Not:</strong> Bu sonuçlar onaylanmış firma ilanlarına dayanıyor. "Okulda öğretiliyor" bilgisi MEB listesi ve öğretmen kontrolü gelene kadar kesin değil.
+      <strong>Not:</strong> Bu sonuçlar onaylanmış firma ilanlarına dayanıyor. "Okulda öğretiliyor" bilgisi MEB öğretim programından geliyor, öğretmen kontrolü gelene kadar kesin değil.
     {% endif %}
   </p>
 
@@ -31,8 +31,9 @@
   {% if panel.rows %}
     <p class="alt-baslik">
       {{ panel.firm_count }} firmanın ilanlarından.
-      {% if panel.school %}Karşılaştırılan okul: {{ panel.school.name }}.{% endif %}
+      {% if panel.school %}Karşılaştırma: {{ panel.school.name }}.{% endif %}
       Okulda öğretilmeyen beceri sayısı: {{ panel.gap_count }}.
+      {% if panel.partly_count %}Kısmen öğretilen: {{ panel.partly_count }}.{% endif %}
     </p>
 
     {# <ol>: beceriler isteyen firma sayısına göre sıralı geliyor #}
@@ -46,7 +47,9 @@
             </div>
 
             <ul class="beceri-durum">
-              {% if satir.taught is True %}
+              {% if satir.partly %}
+                <li class="beceri-kismen"><span class="isaret" aria-hidden="true">~</span><span class="gorunmez">Okulda: </span>Okulda kısmen öğretiliyor</li>
+              {% elif satir.taught is True %}
                 <li class="beceri-var"><span class="isaret" aria-hidden="true">✓</span><span class="gorunmez">Okulda: </span>Okulda öğretiliyor</li>
               {% elif satir.taught is False %}
                 <li class="beceri-eksik"><span class="isaret" aria-hidden="true">✗</span><span class="gorunmez">Okulda: </span>Okulda öğretilmiyor</li>
@@ -61,7 +64,7 @@
 
     <p class="not">
       Sıralama, beceriyi isteyen farklı firma sayısına göredir (bir firmanın birden çok ilanı tek sayılır).
-      Kırmızı: firmaların istediği ama okulda öğretilmeyen beceri.
+      Kırmızı: firmaların istediği ama okulda öğretilmeyen beceri. Sarı: kısmen öğretilen (az uygulama veya seçmeli ders).
     </p>
 
   {% else %}

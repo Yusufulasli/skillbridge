@@ -65,8 +65,8 @@ class SchoolAdmin(admin.ModelAdmin):
 
 @admin.register(SchoolSkill)
 class SchoolSkillAdmin(admin.ModelAdmin):
-    list_display = ("school", "skill", "taught", "workshop_ready", "reviewed_with_teacher", "data_source")
-    list_filter = ("taught", "workshop_ready", "reviewed_with_teacher", "data_source", "school")
+    list_display = ("school", "skill", "taught", "taught_partly", "workshop_ready", "reviewed_with_teacher", "data_source")
+    list_filter = ("taught", "taught_partly", "workshop_ready", "reviewed_with_teacher", "data_source", "school")
 
 
 @admin.register(StudentProfile)

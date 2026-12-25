@@ -12,8 +12,8 @@
   {# Ortak başlık çubuğu: tüm sayfalar bunu base.html'den alır #}
   <header class="site-header">
     <a href="{% url 'index' %}" class="site-logo">SkillBridge Kayseri</a>
-    {# Zorunlu etiket: sitede şimdilik örnek veri var. Sadece gerçek veri gösteren bir sayfa bu bloğu boşaltabilir. #}
-    {% block ornek_etiketi %}<span class="etiket-ornek" lang="en">Sample data</span>{% endblock %}
+    {# Zorunlu etiket: sitede görünen örnek ilan varken her sayfada çıkar (core/context_processors.py). #}
+    {% block ornek_etiketi %}{% if ornek_veri_var %}<span class="etiket-ornek" lang="en">Sample data</span>{% endif %}{% endblock %}
   </header>
 
   {# Varsayılan sınıf "icerik"; alt sayfa isterse bu bloğu değiştirir #}

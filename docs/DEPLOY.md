@@ -108,6 +108,7 @@ cd ~/skillbridge && git pull
 python manage.py migrate
 python manage.py load_sample_data      # safe to repeat: fills new fields on sample listings, adds no duplicates
 python manage.py load_skill_list       # safe to repeat: a second run changes nothing
+python manage.py load_final_data       # Week 7: MEB skill map + listings of firms that gave permission; hides sample listings
 python manage.py collectstatic --noinput
 ```
 Then press **Reload** on the Web tab.
